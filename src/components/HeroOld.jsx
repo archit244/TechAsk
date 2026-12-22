@@ -1,3 +1,4 @@
+import Turnstile from './Turnstile'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import GradientText from './GradientText'
@@ -37,7 +38,7 @@ const F = "'Sora', sans-serif"
 function Field({ label, htmlFor, children }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label 
+      <label
         htmlFor={htmlFor}
         style={{
           fontFamily: F,
@@ -77,9 +78,9 @@ function TInput({ type = 'text', name, value, onChange, placeholder, id, autoCom
   return (
     <input
       id={id}
-      type={type} 
-      name={name} 
-      value={value} 
+      type={type}
+      name={name}
+      value={value}
       onChange={onChange}
       placeholder={placeholder}
       autoComplete={autoComplete}
@@ -121,13 +122,15 @@ function TSelect({ name, value, onChange, id, autoComplete }) {
   )
 }
 
-function ContactForm({ formHeading, ctaText, successTitle, successBody }) {
+function ContactForm({ formHeading, ctaText }) {
   const navigate = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', phone: '', company: '', budget: '' })
   const [hovered, setHovered] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileKey, setTurnstileKey] = useState(0)
   const [isPhoneFocused, setIsPhoneFocused] = useState(false)
 
   const isValid = form.name.trim() !== '' && form.email.includes('@') && form.phone.length === 10 && form.company.trim() !== '' && form.budget !== '';
@@ -145,6 +148,8 @@ function ContactForm({ formHeading, ctaText, successTitle, successBody }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return
+    if (!turnstileToken) { setError('Please complete verification.'); return }
 
     // 1. Validate required fields
     if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || !form.company.trim() || !form.budget) {
@@ -170,13 +175,15 @@ function ContactForm({ formHeading, ctaText, successTitle, successBody }) {
     setSuccess('');
 
     // 4. Insert lead to Supabase
-    const { data, error: insertError } = await insertLead({
+    const { error: insertError } = await insertLead({
       full_name: form.name.trim(),
       email: form.email.trim(),
       phone_number: form.phone.trim(),
       company_name: form.company.trim(),
       budget: form.budget
-    });
+    }, turnstileToken);
+    setTurnstileToken('');
+    setTurnstileKey(value => value + 1);
 
     if (insertError) {
       setIsSubmitting(false);
@@ -189,13 +196,19 @@ function ContactForm({ formHeading, ctaText, successTitle, successBody }) {
     }
 
     // 5. Success
-    setSuccess('Strategy call booked successfully!');
+    try { sessionStorage.setItem('formSubmitted', 'true') } catch { /* Storage unavailable */ }
+    const calendlyUrl = import.meta.env.VITE_CALENDLY_URL;
+    setSuccess(calendlyUrl ? 'Details saved. Redirecting to scheduling...' : 'Details submitted successfully!');
     setForm({ name: '', email: '', phone: '', company: '', budget: '' });
     setIsSubmitting(false);
 
     // Redirect after a short delay
     setTimeout(() => {
-      navigate('/thank-you');
+      if (calendlyUrl) {
+        window.location.assign(calendlyUrl);
+      } else {
+        navigate('/thank-you');
+      }
     }, 1500);
   }
 
@@ -224,92 +237,93 @@ function ContactForm({ formHeading, ctaText, successTitle, successBody }) {
         onSubmit={handleSubmit}
         style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
       >
-          <Field label="FULL NAME" htmlFor="contact-name">
-            <TInput id="contact-name" name="name" value={form.name} onChange={set('name')} placeholder="Your full name" autoComplete="name" />
-          </Field>
+        <Field label="FULL NAME" htmlFor="contact-name">
+          <TInput id="contact-name" name="name" value={form.name} onChange={set('name')} placeholder="Your full name" autoComplete="name" />
+        </Field>
 
-          <Field label="EMAIL" htmlFor="contact-email">
-            <TInput id="contact-email" type="email" name="email" value={form.email} onChange={set('email')} placeholder="you@company.com" autoComplete="email" />
-          </Field>
+        <Field label="EMAIL" htmlFor="contact-email">
+          <TInput id="contact-email" type="email" name="email" value={form.email} onChange={set('email')} placeholder="you@company.com" autoComplete="email" />
+        </Field>
 
-          <Field label="PHONE NUMBER" htmlFor="contact-phone">
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <span style={{ 
-                position: 'absolute', 
-                left: 0, 
-                bottom: '7px', 
-                fontFamily: F, 
-                fontSize: '0.92rem', 
-                color: isPhoneFocused || form.phone ? '#0a0a0a' : 'rgba(10,10,10,0.4)', 
-                fontWeight: 500,
-                pointerEvents: 'none',
-                transition: 'color 0.2s ease'
-              }}>
-                +91 
-              </span>
-              <input 
-                id="contact-phone"
-                type="tel" 
-                name="phone" 
-                value={form.phone} 
-                onChange={set('phone')} 
-                onFocus={() => setIsPhoneFocused(true)}
-                onBlur={() => setIsPhoneFocused(false)}
-                placeholder="98XXXXXX"
-                style={{ ...baseInput, paddingLeft: '32px' }}
-                autoComplete="tel"
-              />
-            </div>
-            {error && error.toLowerCase().includes('phone') && (
-              <span style={{ color: '#ef4444', fontSize: '0.7rem', fontWeight: 600, marginTop: 4 }}>{error}</span>
-            )}
-          </Field>
-
-          <Field label="COMPANY NAME" htmlFor="contact-company">
-            <TInput id="contact-company" name="company" value={form.company} onChange={set('company')} placeholder="Your company name" autoComplete="organization" />
-          </Field>
-
-          <Field label="BUDGET" htmlFor="contact-budget">
-            <TSelect id="contact-budget" name="budget" value={form.budget} onChange={set('budget')} autoComplete="off" />
-          </Field>
-
-          {/* CTA — blue pill */}
-          <button
-            type="submit"
-            disabled={!isValid || isSubmitting}
-            className="btn-gradient-hover"
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            style={{
-              marginTop: 8,
-              alignSelf: 'flex-start',
-              fontFamily: F, fontSize: '0.84rem', fontWeight: 700,
-              color: '#fff', background: '#2563EB',
-              border: 'none', borderRadius: 999,
-              padding: '12px 30px',
-              width: '100%',
-              cursor: isValid && !isSubmitting ? 'pointer' : 'not-allowed',
-              letterSpacing: '0.01em',
-              transform: isValid && !isSubmitting && hovered ? 'scale(1.02)' : 'scale(1)',
-              transition: 'transform 0.2s ease, background 0.3s ease, opacity 0.2s ease',
-              opacity: !isValid || isSubmitting ? 0.4 : (hovered ? 0.95 : 1),
-            }}
-          >
-            {isSubmitting ? "Submitting..." : (ctaText || "Book My Strategy Call")}
-          </button>
-
-          {error && !error.toLowerCase().includes('phone') && (
-            <div style={{ fontFamily: F, fontSize: '0.75rem', fontWeight: 600, color: '#ef4444', textAlign: 'center', marginTop: 4 }}>
-              {error}
-            </div>
+        <Field label="PHONE NUMBER" htmlFor="contact-phone">
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <span style={{
+              position: 'absolute',
+              left: 0,
+              bottom: '7px',
+              fontFamily: F,
+              fontSize: '0.92rem',
+              color: isPhoneFocused || form.phone ? '#0a0a0a' : 'rgba(10,10,10,0.4)',
+              fontWeight: 500,
+              pointerEvents: 'none',
+              transition: 'color 0.2s ease'
+            }}>
+              +91
+            </span>
+            <input
+              id="contact-phone"
+              type="tel"
+              name="phone"
+              value={form.phone}
+              onChange={set('phone')}
+              onFocus={() => setIsPhoneFocused(true)}
+              onBlur={() => setIsPhoneFocused(false)}
+              placeholder="98XXXXXX"
+              style={{ ...baseInput, paddingLeft: '32px' }}
+              autoComplete="tel"
+            />
+          </div>
+          {error && error.toLowerCase().includes('phone') && (
+            <span style={{ color: '#ef4444', fontSize: '0.7rem', fontWeight: 600, marginTop: 4 }}>{error}</span>
           )}
+        </Field>
 
-          {success && (
-            <div style={{ fontFamily: F, fontSize: '0.78rem', fontWeight: 600, color: '#16a34a', textAlign: 'center', marginTop: 4 }}>
-              {success}
-            </div>
-          )}
-        </form>
+        <Field label="COMPANY NAME" htmlFor="contact-company">
+          <TInput id="contact-company" name="company" value={form.company} onChange={set('company')} placeholder="Your company name" autoComplete="organization" />
+        </Field>
+
+        <Field label="BUDGET" htmlFor="contact-budget">
+          <TSelect id="contact-budget" name="budget" value={form.budget} onChange={set('budget')} autoComplete="off" />
+        </Field>
+
+        {/* CTA — blue pill */}
+        <Turnstile key={turnstileKey} action="lead" onToken={setTurnstileToken} />
+        <button
+          type="submit"
+          disabled={!isValid || isSubmitting || !turnstileToken}
+          className="btn-gradient-hover"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          style={{
+            marginTop: 8,
+            alignSelf: 'flex-start',
+            fontFamily: F, fontSize: '0.84rem', fontWeight: 700,
+            color: '#fff', background: '#2563EB',
+            border: 'none', borderRadius: 999,
+            padding: '12px 30px',
+            width: '100%',
+            cursor: isValid && !isSubmitting && turnstileToken ? 'pointer' : 'not-allowed',
+            letterSpacing: '0.01em',
+            transform: isValid && !isSubmitting && turnstileToken && hovered ? 'scale(1.02)' : 'scale(1)',
+            transition: 'transform 0.2s ease, background 0.3s ease, opacity 0.2s ease',
+            opacity: !isValid || isSubmitting || !turnstileToken ? 0.4 : (hovered ? 0.95 : 1),
+          }}
+        >
+          {isSubmitting ? "Submitting..." : (ctaText || "Book My Strategy Call")}
+        </button>
+
+        {error && !error.toLowerCase().includes('phone') && (
+          <div style={{ fontFamily: F, fontSize: '0.75rem', fontWeight: 600, color: '#ef4444', textAlign: 'center', marginTop: 4 }}>
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div style={{ fontFamily: F, fontSize: '0.78rem', fontWeight: 600, color: '#16a34a', textAlign: 'center', marginTop: 4 }}>
+            {success}
+          </div>
+        )}
+      </form>
     </div>
   )
 }
@@ -330,7 +344,7 @@ export default function HeroOld() {
 
   const badgeText = hero?.badgeText || "Trusted By [100+] Founders"
   const titleText = hero?.title || "Your Creative, Media & Technology {Transformation} Partner"
-  
+
   const subtitle = hero?.subtitle || "We help growth-focused businesses connect strategy, campaigns, creative, and digital execution so every marketing move leads to clearer business results."
   const formProps = {
     formHeading: hero?.formHeading,
@@ -388,10 +402,10 @@ export default function HeroOld() {
                   "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
                   "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop"
                 ].map((src, i) => (
-                  <img 
+                  <img
                     key={i}
-                    src={src} 
-                    alt="Founder" 
+                    src={src}
+                    alt="Founder"
                     style={{
                       width: '24px',
                       height: '24px',
@@ -403,8 +417,8 @@ export default function HeroOld() {
                   />
                 ))}
               </div>
-              <GradientText 
-                colors={["#2563EB", "#7C3AED", "#2563EB"]} 
+              <GradientText
+                colors={["#2563EB", "#7C3AED", "#2563EB"]}
                 showAnimation={true}
                 className="font-bold text-[0.8rem] tracking-tight"
                 style={{ fontFamily: "'Sora', sans-serif" }}
@@ -414,7 +428,7 @@ export default function HeroOld() {
             </div>
             <h1
               className="hero-heading"
-              style={{ 
+              style={{
                 fontSize: 'clamp(2rem, 8vw, 2.3rem)',
                 marginBottom: 20,
                 marginTop: 0,
@@ -429,11 +443,11 @@ export default function HeroOld() {
             </h1>
             <div
               className="hero-subheadingm"
-              style={{ 
+              style={{
                 width: '100%',
                 maxWidth: '100%',
                 textAlign: 'center',
-                fontSize: '1.05rem', 
+                fontSize: '1.05rem',
                 color: '#FFFFFF',
                 lineHeight: 1.5,
                 fontWeight: 500,
@@ -518,10 +532,10 @@ export default function HeroOld() {
                 "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
                 "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop"
               ].map((src, i) => (
-                <img 
+                <img
                   key={i}
-                  src={src} 
-                  alt="Founder" 
+                  src={src}
+                  alt="Founder"
                   style={{
                     width: '28px',
                     height: '28px',

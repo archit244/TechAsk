@@ -517,7 +517,6 @@ export const coursesData = {
       { module: "Module 6", title: "Portfolio Presentation & Client Management", topics: "Documenting case studies, file preparation, Behance setup, licensing assets, and freelance pitching." }
     ],
     fees: {
-      original: "FFF",
       original: "₹25,000",
       current: "₹15,000",
       offer: "Save ₹10,000 for early signups",

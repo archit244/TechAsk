@@ -10,13 +10,6 @@ const BLUE = '#2563EB'
 const NAVY = '#0b3b6e'
 const GRAD = 'linear-gradient(90deg, #2563EB, #7C3AED)'
 
-const courseImages = {
-  'digital-marketing':          '/image1.png',
-  'full-stack-web-development': '/image2.png',
-  'app-development':            '/image3.png',
-  'content-creation':           '/image4.png',
-  'graphic-design':             '/image5.png',
-}
 
 // Emojis mapping for highlights/key features
 const highlightEmojis = {
@@ -276,7 +269,6 @@ export default function CourseDetail() {
   const { courseId } = useParams()
   const navigate = useNavigate()
   const course = coursesData[courseId]
-  const heroImg = courseImages[courseId] || courseImages['digital-marketing']
 
   useEffect(() => { if (!course) navigate('/courses') }, [course, navigate])
 
@@ -326,9 +318,8 @@ export default function CourseDetail() {
     }
   }, [courseId])
 
-  const [heroRef, heroVisible]           = useScrollReveal(0.1)
+  const [heroRef] = useScrollReveal(0.1)
   const [highlightsRef, highlightsVisible] = useScrollReveal(0.1)
-  const [curriculumRef, curriculumVisible] = useScrollReveal(0.1)
 
   if (!course) return null
 

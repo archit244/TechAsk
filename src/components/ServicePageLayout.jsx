@@ -400,7 +400,7 @@ export default function ServicePageLayout({
               }} />
 
               <h3 style={{ fontSize: '1.6rem', fontWeight: 700, marginBottom: '40px', color: '#FFFFFF' }}>
-                Expected Outcomes
+                {outcomesHeading || 'Expected Outcomes'}
               </h3>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '36px' }}>

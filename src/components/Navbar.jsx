@@ -19,7 +19,11 @@ export default function Navbar({ theme = 'blue' }) {
   }, [])
 
   // Close menu on route change
-  useEffect(() => { setMenuOpen(false) }, [location.pathname])
+  const [previousPath, setPreviousPath] = useState(location.pathname)
+  if (previousPath !== location.pathname) {
+    setPreviousPath(location.pathname)
+    setMenuOpen(false)
+  }
 
   const isMobile = windowWidth < 768
   const isWhiteTheme = theme === 'white'
@@ -76,7 +80,7 @@ export default function Navbar({ theme = 'blue' }) {
   }
 
   // Hamburger icon (3 bars → X)
-  const HamburgerIcon = () => (
+  const hamburgerIcon = (
     <button
       aria-label={menuOpen ? 'Close menu' : 'Open menu'}
       aria-expanded={menuOpen}
@@ -178,7 +182,7 @@ export default function Navbar({ theme = 'blue' }) {
           {!isMobile && <div style={{ width: '180px' }} />}
 
           {/* Mobile hamburger */}
-          {isMobile && <HamburgerIcon />}
+          {isMobile && hamburgerIcon}
         </div>
       </nav>
 

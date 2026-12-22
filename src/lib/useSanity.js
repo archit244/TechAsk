@@ -2,18 +2,20 @@ import { useState, useEffect } from 'react'
 import { client } from './sanityClient'
 
 export function useSanity(query, params = {}) {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const paramsKey = JSON.stringify(params)
+  const key = JSON.stringify([query, paramsKey])
+  const [result, setResult] = useState(null)
+  const [previousKey, setPreviousKey] = useState(key)
+  if (previousKey !== key) { setPreviousKey(key); setResult(null) }
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    client.fetch(query, params)
-      .then((result) => { if (!cancelled) { setData(result); setLoading(false) } })
-      .catch((err) => { if (!cancelled) { setError(err); setLoading(false) } })
+    client.fetch(query, JSON.parse(paramsKey))
+      .then(data => { if (!cancelled) setResult({ key, data, error: null }) })
+      .catch(error => { if (!cancelled) setResult({ key, data: null, error }) })
     return () => { cancelled = true }
-  }, [query])
+  }, [query, paramsKey, key])
 
-  return { data, loading, error }
+  const settled = result?.key === key ? result : null
+  return { data: settled?.data ?? null, loading: !settled, error: settled?.error ?? null }
 }

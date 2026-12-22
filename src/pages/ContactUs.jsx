@@ -1,3 +1,4 @@
+import Turnstile from '../components/Turnstile'
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
@@ -12,6 +13,8 @@ export default function ContactUs() {
   const [isPhoneFocused, setIsPhoneFocused] = useState(false);
   const [focusedField, setFocusedField] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileKey, setTurnstileKey] = useState(0)
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isMobile, setIsMobile] = useState(false);
@@ -38,6 +41,8 @@ export default function ContactUs() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return
+    if (!turnstileToken) { setError('Please complete verification.'); return }
 
     if (!form.name.trim() || !form.email.trim() || !form.phone.trim() || !form.company.trim() || !form.budget) {
       setError('All fields are required');
@@ -65,13 +70,16 @@ export default function ContactUs() {
       phone_number: form.phone.trim(),
       company_name: form.company.trim(),
       budget: form.budget
-    });
+    }, turnstileToken);
+    setTurnstileToken('');
+    setTurnstileKey(value => value + 1);
 
     if (insertError) {
       setIsSubmitting(false);
       setError('Failed to submit form. Please check your connection and try again.');
       return;
     }
+    try { sessionStorage.setItem('formSubmitted', 'true') } catch { /* Storage unavailable */ }
 
     setSuccess('Strategy call booked successfully!');
     setForm({ name: '', email: '', phone: '', company: '', budget: '' });
@@ -112,30 +120,30 @@ export default function ContactUs() {
 
       <main style={{ flex: 1, padding: isMobile ? '60px 6%' : '100px 5% 120px' }}>
         <div style={{ width: '100%' }}>
-          
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: isMobile ? '1fr' : '1.1fr 0.9fr', 
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : '1.1fr 0.9fr',
             gap: isMobile ? '60px' : '100px',
             alignItems: 'start'
           }}>
-            
+
             {/* Left Column: Got an Idea? + Form */}
             <div>
-              <span style={{ 
-                fontSize: '0.85rem', 
-                fontWeight: 700, 
-                color: '#2563EB', 
+              <span style={{
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                color: '#2563EB',
                 letterSpacing: '0.1em',
                 textTransform: 'uppercase',
                 fontFamily: F
               }}>
                 Got an Idea?
               </span>
-              <h1 style={{ 
-                fontSize: 'clamp(2.4rem, 5vw, 3.8rem)', 
-                fontWeight: 800, 
-                color: '#0F172A', 
+              <h1 style={{
+                fontSize: 'clamp(2.4rem, 5vw, 3.8rem)',
+                fontWeight: 800,
+                color: '#0F172A',
                 lineHeight: 1.15,
                 letterSpacing: '-0.03em',
                 margin: '12px 0 24px',
@@ -144,11 +152,11 @@ export default function ContactUs() {
               }}>
                 Drop us a message
               </h1>
-              
-              <p style={{ 
-                fontSize: '1.1rem', 
-                lineHeight: 1.6, 
-                color: '#475569', 
+
+              <p style={{
+                fontSize: '1.1rem',
+                lineHeight: 1.6,
+                color: '#475569',
                 fontFamily: "'Inter', sans-serif",
                 maxWidth: '560px',
                 marginBottom: '60px'
@@ -162,7 +170,7 @@ export default function ContactUs() {
 
               {/* Form elements stacked directly under the subtext in the flow (Schbang style) */}
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '40px', maxWidth: '640px' }}>
-                
+
                 <div>
                   <label htmlFor="contact-name" style={labelStyle}>Your Name</label>
                   <input
@@ -214,30 +222,30 @@ export default function ContactUs() {
                 <div>
                   <label htmlFor="contact-phone" style={labelStyle}>Your Number</label>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <span style={{ 
-                      position: 'absolute', 
-                      left: 0, 
-                      bottom: '16px', 
-                      fontFamily: F, 
-                      fontSize: '1.1rem', 
-                      color: isPhoneFocused || form.phone ? '#0F172A' : 'rgba(15,23,42,0.4)', 
+                    <span style={{
+                      position: 'absolute',
+                      left: 0,
+                      bottom: '16px',
+                      fontFamily: F,
+                      fontSize: '1.1rem',
+                      color: isPhoneFocused || form.phone ? '#0F172A' : 'rgba(15,23,42,0.4)',
                       fontWeight: 600,
                       pointerEvents: 'none',
                       transition: 'color 0.2s ease'
                     }}>
-                      +91 
+                      +91
                     </span>
-                    <input 
+                    <input
                       id="contact-phone"
-                      type="tel" 
-                      name="phone" 
-                      value={form.phone} 
-                      onChange={set('phone')} 
+                      type="tel"
+                      name="phone"
+                      value={form.phone}
+                      onChange={set('phone')}
                       onFocus={() => { setIsPhoneFocused(true); setFocusedField('phone'); }}
                       onBlur={() => { setIsPhoneFocused(false); setFocusedField(''); }}
                       placeholder=""
-                      style={{ 
-                        ...inputStyle('phone'), 
+                      style={{
+                        ...inputStyle('phone'),
                         paddingLeft: '36px'
                       }}
                       autoComplete="tel"
@@ -278,11 +286,12 @@ export default function ContactUs() {
                 </div>
 
                 <div style={{ marginTop: '20px' }}>
+                  <Turnstile key={turnstileKey} action="lead" onToken={setTurnstileToken} />
                   <button
                     type="submit"
-                    disabled={!isValid || isSubmitting}
+                    disabled={!isValid || isSubmitting || !turnstileToken}
                     style={{
-                      backgroundColor: isValid && !isSubmitting ? '#2563EB' : '#94A3B8',
+                      backgroundColor: isValid && !isSubmitting && turnstileToken ? '#2563EB' : '#94A3B8',
                       color: '#FFFFFF',
                       border: 'none',
                       borderRadius: '14px',
@@ -290,22 +299,22 @@ export default function ContactUs() {
                       fontSize: '1.05rem',
                       fontWeight: 700,
                       fontFamily: F,
-                      cursor: isValid && !isSubmitting ? 'pointer' : 'not-allowed',
+                      cursor: isValid && !isSubmitting && turnstileToken ? 'pointer' : 'not-allowed',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '10px',
-                      boxShadow: isValid && !isSubmitting ? '0 10px 20px rgba(37, 99, 235, 0.15)' : 'none',
+                      boxShadow: isValid && !isSubmitting && turnstileToken ? '0 10px 20px rgba(37, 99, 235, 0.15)' : 'none',
                       transition: 'all 0.2s ease',
                     }}
                     onMouseEnter={e => {
-                      if (isValid && !isSubmitting) {
+                      if (isValid && !isSubmitting && turnstileToken) {
                         e.currentTarget.style.transform = 'translateY(-2px)';
                         e.currentTarget.style.backgroundColor = '#1D4ED8';
                       }
                     }}
                     onMouseLeave={e => {
-                      if (isValid && !isSubmitting) {
+                      if (isValid && !isSubmitting && turnstileToken) {
                         e.currentTarget.style.transform = 'translateY(0)';
                         e.currentTarget.style.backgroundColor = '#2563EB';
                       }

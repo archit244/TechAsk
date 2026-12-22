@@ -63,3 +63,9 @@ We have performed a full audit and cleanup of the codebase:
 
 ---
 *Proudly created in India.*
+
+## Calendly scheduling
+
+Set `VITE_CALENDLY_URL` to the public Calendly event URL in `.env.local` for local development and in the deployment environment before building. Restart the dev server after changing it.
+
+After the strategy-call form saves a lead, the visitor is redirected to that event to book. The form details are not passed to Calendly. If the URL is unset, the existing thank-you route is used instead.

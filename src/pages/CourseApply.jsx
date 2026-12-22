@@ -1,3 +1,4 @@
+import Turnstile from '../components/Turnstile'
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
@@ -55,6 +56,8 @@ export default function CourseApply() {
   const [isPhoneFocused, setIsPhoneFocused] = useState(false);
   const [focusedField, setFocusedField] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileKey, setTurnstileKey] = useState(0)
   const [error, setError] = useState('');
   const [isMobile, setIsMobile] = useState(false);
 
@@ -67,11 +70,11 @@ export default function CourseApply() {
   }, []);
 
   // Update course if URL param changes
-  useEffect(() => {
-    if (preselectedCourse) {
-      setForm(f => ({ ...f, course: preselectedCourse }));
-    }
-  }, [preselectedCourse]);
+  const [previousCourse, setPreviousCourse] = useState(preselectedCourse);
+  if (previousCourse !== preselectedCourse) {
+    setPreviousCourse(preselectedCourse);
+    if (preselectedCourse) setForm(f => ({ ...f, course: preselectedCourse }));
+  }
 
   const isValid =
     form.name.trim() !== '' &&
@@ -90,6 +93,8 @@ export default function CourseApply() {
 
   const handleSubmit = async e => {
     e.preventDefault();
+    if (isSubmitting) return
+    if (!turnstileToken) { setError('Please complete verification.'); return }
 
     if (!isValid) {
       setError('Please fill in all required fields.');
@@ -118,13 +123,16 @@ export default function CourseApply() {
       qualification: form.qualification,
       how_heard: form.howHeard,
       message: form.message.trim() || null,
-    });
+    }, turnstileToken);
+    setTurnstileToken('');
+    setTurnstileKey(value => value + 1);
 
     if (insertError) {
       setIsSubmitting(false);
       setError('Failed to submit. Please check your connection and try again.');
       return;
     }
+    try { sessionStorage.setItem('formSubmitted', 'true') } catch { /* Storage unavailable */ }
 
     setIsSubmitting(false);
     setTimeout(() => navigate('/thank-you'), 300);
@@ -355,11 +363,12 @@ export default function CourseApply() {
 
               {/* Submit */}
               <div style={{ marginTop: '8px' }}>
+                <Turnstile key={turnstileKey} action="course" onToken={setTurnstileToken} />
                 <button
                   type="submit"
-                  disabled={!isValid || isSubmitting}
+                  disabled={!isValid || isSubmitting || !turnstileToken}
                   style={{
-                    backgroundColor: isValid && !isSubmitting ? '#2563EB' : '#94A3B8',
+                    backgroundColor: isValid && !isSubmitting && turnstileToken ? '#2563EB' : '#94A3B8',
                     color: '#FFFFFF',
                     border: 'none',
                     borderRadius: '14px',
@@ -367,21 +376,21 @@ export default function CourseApply() {
                     fontSize: '1.05rem',
                     fontWeight: 700,
                     fontFamily: F,
-                    cursor: isValid && !isSubmitting ? 'pointer' : 'not-allowed',
+                    cursor: isValid && !isSubmitting && turnstileToken ? 'pointer' : 'not-allowed',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '10px',
-                    boxShadow: isValid && !isSubmitting ? '0 10px 20px rgba(37, 99, 235, 0.15)' : 'none',
+                    boxShadow: isValid && !isSubmitting && turnstileToken ? '0 10px 20px rgba(37, 99, 235, 0.15)' : 'none',
                     transition: 'all 0.2s ease',
                   }}
                   onMouseEnter={e => {
-                    if (isValid && !isSubmitting) {
+                    if (isValid && !isSubmitting && turnstileToken) {
                       e.currentTarget.style.transform = 'translateY(-2px)';
                       e.currentTarget.style.backgroundColor = '#1D4ED8';
                     }
                   }}
                   onMouseLeave={e => {
-                    if (isValid && !isSubmitting) {
+                    if (isValid && !isSubmitting && turnstileToken) {
                       e.currentTarget.style.transform = 'translateY(0)';
                       e.currentTarget.style.backgroundColor = '#2563EB';
                     }
@@ -410,7 +419,7 @@ export default function CourseApply() {
                 padding: '36px 32px',
                 color: '#fff',
               }}>
-                <p style={{ fontFamily: F, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.7, marginBottom: '16px', marginTop: 0 }}>
+                <p style={{ fontFamily: F, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#fff', marginBottom: '16px', marginTop: 0 }}>
                   What Happens Next
                 </p>
                 {[
@@ -435,8 +444,8 @@ export default function CourseApply() {
                       {item.step}
                     </div>
                     <div>
-                      <p style={{ fontFamily: F, fontWeight: 700, fontSize: '0.95rem', margin: '0 0 4px' }}>{item.title}</p>
-                      <p style={{ fontFamily: F_INTER, fontSize: '0.85rem', opacity: 0.75, margin: 0, lineHeight: 1.5 }}>{item.desc}</p>
+                      <p style={{ fontFamily: F, fontWeight: 700, fontSize: '0.95rem', color: '#fff', margin: '0 0 4px' }}>{item.title}</p>
+                      <p style={{ fontFamily: F_INTER, fontSize: '0.85rem', color: '#fff', margin: 0, lineHeight: 1.5 }}>{item.desc}</p>
                     </div>
                   </div>
                 ))}

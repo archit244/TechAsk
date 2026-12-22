@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import HeroOld from './components/HeroOld'
 import Logos from './components/Logos'
@@ -32,7 +32,11 @@ import AboutUs from './pages/AboutUs'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import CookiePolicy from './pages/CookiePolicy'
 import TermsAndConditions from './pages/TermsAndConditions'
-
+function SubmittedThankYou() {
+  let submitted = false
+  try { submitted = sessionStorage.getItem('formSubmitted') === 'true' } catch { /* Storage unavailable */ }
+  return submitted ? <ThankYou /> : <Navigate to="/" replace />
+}
 const LANDING_PAGE_QUERY = `{
   "navbar": *[_type == "navbar" && _id == "navbar"][0],
   "hero": *[_type == "hero" && _id == "hero"][0],
@@ -122,7 +126,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/thank-you" element={<ThankYou />} />
+          <Route path="/thank-you" element={<SubmittedThankYou />} />
           <Route path="/services/performance-marketing" element={<PerformanceMarketing />} />
           <Route path="/services/seo-local-seo" element={<SeoLocalSeo />} />
           <Route path="/services/social-media-creative" element={<SocialMediaCreative />} />

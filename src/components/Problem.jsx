@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { MeshGradient } from '@paper-design/shaders-react'
 import TiltedCard from './TiltedCard'
 import { useSanityData } from '../lib/sanityContext'
@@ -45,11 +45,6 @@ export default function Problem() {
   const baseIndent = isMobile ? `calc(50vw - ${curW / 2}px)` : 'calc(12vw - 110px)'
   const trackOffset = `calc(${baseIndent} - ${active * (curW + gap)}px)`
 
-  const meshColors = [
-    ['#2563EB', '#7C3AED', '#2563EB', '#2563EB'], // Card 1
-    ['#7C3AED', '#FF3D8B', '#7C3AED', '#2563EB'], // Card 2
-    ['#2563EB', '#4F46E5', '#7C3AED', '#2563EB'], // Card 3
-  ]
 
   return (
     <section 

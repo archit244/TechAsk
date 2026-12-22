@@ -139,11 +139,11 @@ export default function Footer() {
             { Icon: FaInstagram,  href: instagramUrl },
             { Icon: FaYoutube,    href: youtubeUrl },
             { Icon: FaFacebookF,  href: facebookUrl },
-          ].map(({ Icon, href }, i) => (
-            <a key={i} href={href} style={{ color: '#fff', transition: 'opacity 0.2s ease' }}
+          ].map((item, i) => (
+            <a key={i} href={item.href} style={{ color: '#fff', transition: 'opacity 0.2s ease' }}
                onMouseEnter={e => e.currentTarget.style.opacity = '0.6'}
                onMouseLeave={e => e.currentTarget.style.opacity = '1'}>
-              <Icon size={isMobile ? 24 : 20} />
+              <item.Icon size={isMobile ? 24 : 20} />
             </a>
           ))}
         </div>
