@@ -197,7 +197,7 @@ function ContactForm({ formHeading, ctaText }) {
 
     // 5. Success
     try { sessionStorage.setItem('formSubmitted', 'true') } catch { /* Storage unavailable */ }
-    const calendlyUrl = import.meta.env.VITE_CALENDLY_URL;
+    const calendlyUrl = import.meta.env.VITE_CALENDLY_URL || 'https://calendly.com/techaskindia/30min';
     setSuccess(calendlyUrl ? 'Details saved. Redirecting to scheduling...' : 'Details submitted successfully!');
     setForm({ name: '', email: '', phone: '', company: '', budget: '' });
     setIsSubmitting(false);
